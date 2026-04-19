@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Cat Brush Game</title>
+
+<style>
+body {
+    margin: 0;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial;
+}
+
+/* РАМКА */
+#frame {
+    width: 850px;
+    height: 650px;
+    background: #fff;
+    border-radius: 18px;
+    border: 4px solid #444;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+
+    /* важно для телефона */
+    touch-action: none;
+}
+
+/* UI */
+#score {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    font-size: 32px;
+    font-weight: bold;
+}
+
+#warn {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 140px;
+    height: 10px;
+    background: #ddd;
+    border-radius: 5px;
+}
+
+#warnFill {
+    width: 0%;
+    height: 100%;
+    background: red;
+    transition: width 0.1s linear;
+}
+
+#susText {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: red;
+    opacity: 0;
+}
+
+/* КОТ */
+#cat {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 420px;
+}
+
+/* РАСЧЁСКА */
+#brush {
+    position: absolute;
+    width: 80px;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+}
+
+/* СКРИМЕР */
+#screamer {
+    position: fixed;
+    inset: 0;
+    background: black;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+}
+
+#screamer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#dead {
+    position: absolute;
+    color: red;
+    font-size: 70px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="frame">
+    <div id="score">0 / 100</div>
+    <div id="warn"><div id="warnFill"></div></div>
+    <div id="susText"></div>
+
+    <img id="cat" src="./images/default.webp">
+    <img id="brush" src="./images/pngimg.com - comb_PNG127.png">
+</div>
+
+<div id="screamer">
+    <img src="./images/skrimer.webp">
+    <div id="dead">YOU DIED</div>
+</div>
+
+<script>
+
+const frame = document.getElementById("frame");
+const cat = document.getElementById("cat");
+const brush = document.getElementById("brush");
+
+const scoreText = document.getElementById("score");
+const warnFill = document.getElementById("warnFill");
+const susText = document.getElementById("susText");
+const screamer = document.getElementById("screamer");
+
+let score = 0;
+let progress = 0;
+
+let lastX = 0, lastY = 0;
+let moving = false;
+
+let suspicious = false;
+let suspicion = 0;
+let dead = false;
+
+const MAX_SCORE = 100;
+const SPEED = 0.05;
+
+/* 👉 ПОДДЕРЖКА МЫШИ + ПАЛЬЦА */
+frame.addEventListener("pointerdown", (e) => {
+    const rect = frame.getBoundingClientRect();
+    lastX = e.clientX - rect.left;
+    lastY = e.clientY - rect.top;
+});
+
+frame.addEventListener("pointermove", (e) => {
+
+    const rect = frame.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    brush.style.left = x + "px";
+    brush.style.top = y + "px";
+
+    if (dead) return;
+
+    let dx = x - lastX;
+    let dy = y - lastY;
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    lastX = x;
+    lastY = y;
+
+    moving = dist > 1;
+
+    if (moving) {
+        progress += SPEED;
+    }
+
+    if (progress >= 1) {
+        progress = 0;
+        score = Math.min(MAX_SCORE, score + 1);
+        scoreText.innerText = score + " / " + MAX_SCORE;
+    }
+
+    if (suspicious) {
+        suspicion += 1.2;
+        warnFill.style.width = suspicion + "%";
+
+        if (suspicion >= 100) die();
+    }
+});
+
+/* 🎲 ПОДОЗРЕНИЕ */
+function loopSuspicion() {
+    setTimeout(() => {
+        if (dead) return;
+
+        suspicious = true;
+        susText.style.opacity = 1;
+        cat.src = "./images/starelook.webp";
+        suspicion = 0;
+
+        setTimeout(() => {
+            suspicious = false;
+            susText.style.opacity = 0;
+            cat.src = "./images/default.webp";
+        }, 2000);
+
+        loopSuspicion();
+    }, 3000 + Math.random() * 5000);
+}
+
+loopSuspicion();
+
+/* 💀 СМЕРТЬ */
+function die() {
+    dead = true;
+    screamer.style.display = "flex";
+}
+
+</script>
+
+</body>
+</html>
